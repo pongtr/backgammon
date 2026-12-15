@@ -6,7 +6,7 @@ A minimalist, ad-free backgammon game for your phone that works offline.
 
 ## Why this exists
 
-I wanted to learn backgammon, but I couldn't find a good free app on the App Store: the ones I tried were full of ads or locked features behind a paywall. So I asked [Claude](https://claude.ai) to build one for me, and this is the result.
+I wanted to learn backgammon, but I couldn't find a good free, ad-free app on the App Store. So I asked [Claude](https://claude.ai) to build one for me, and this is the result.
 
 Feel free to play it, share it, fork it, or change it however you like.
 

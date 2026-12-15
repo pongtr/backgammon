@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backgammon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Backgammon</title>
+<meta name="claude:search" content="A minimalist backgammon game for phone and desktop. Play against a computer opponent with four difficulty levels, or pass the phone in two-player mode. Checkers glide between points, dice tumble, and moves give haptic feedback. A built-in coach gives tips before each move, rates your moves and suggests stronger plays, with hints and a rules guide for beginners. Clean flat board with white and red checkers.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fafaf8,#0f0f0f);--ink:light-dark(#161616,#ecebe7);--mute:light-dark(#75726b,#8f8d88);
+--board:light-dark(#ebe8e1,#1b1b1a);--ptA:light-dark(#2e2e2e,#4b4b48);--ptB:light-dark(#c8c2b5,#2d2d2b);
+--bar:light-dark(#dbd7cd,#141413);--c0:light-dark(#ffffff,#f2f0ea);--c0s:light-dark(#8f8a7f,#77746e);
+--c1:#d8452a;--c1s:light-dark(#9e2f19,#ff8466);--hi:light-dark(#1d5cff,#6f98ff);
+--line:light-dark(#e3e0d8,#262625);--btn:light-dark(#eeebe4,#1f1f1e);--good:light-dark(#1d8a4e,#4cc584)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip;-webkit-text-size-adjust:100%}
+#app{min-height:100%;max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:12px;
+padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:10px}
+h1{font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em;flex:1}
+#score{font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px;white-space:nowrap}
+#score b{color:var(--ink);font-weight:600}
+main{display:grid;gap:14px}
+#board{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#side{display:flex;flex-direction:column;gap:12px}
+#status{font-size:16px;font-weight:550;min-height:23px}
+#pips{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;margin-top:2px}
+#controls{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}
+button{font:inherit;min-height:44px;border-radius:12px;border:0;background:var(--btn);color:var(--ink);padding:0 12px;cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg);font-weight:600}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.icon{width:44px;padding:0;display:grid;place-items:center;background:transparent}
+#coach{border-top:1px solid var(--line);padding-top:12px;font-size:15px;display:flex;flex-direction:column;gap:10px}
+#coach[hidden]{display:none}
+#coach p{margin:0}
+.lbl{font-size:13px;color:var(--mute);margin-bottom:2px}
+.grade{font-weight:650}
+.g0{color:var(--good)}.g1{color:var(--ink)}.g2{color:var(--c1)}.g3{color:var(--c1)}
+#hintTxt{color:var(--hi);font-weight:600}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:min(560px,100%);max-height:90dvh;overflow:auto;border-radius:20px 20px 0 0;
+padding:20px max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+.panel h2{margin:0;font-size:22px;font-weight:650;display:flex;align-items:center;justify-content:space-between}
+.panel h3{margin:6px 0 0;font-size:16px}
+.panel p,.panel li{font-size:15px;margin:0}
+.panel ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field>span{font-size:14px;color:var(--mute)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--btn);border-radius:12px;padding:3px;gap:3px}
+.seg button{background:transparent;min-height:40px;font-size:15px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.18);font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{font-size:13px;color:var(--mute)}
+@media (orientation:landscape) and (min-width:640px){
+ main{grid-template-columns:minmax(0,1fr) minmax(250px,320px);align-items:start}
+ #board{max-height:calc(100dvh - 84px)}
+}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,system-ui,sans-serif}
+.frame{fill:var(--board)}.barr{fill:var(--bar)}
+.pA{fill:var(--ptA)}.pB{fill:var(--ptB)}
+.k0{fill:var(--c0);stroke:var(--c0s);stroke-width:1.5}.k1{fill:var(--c1);stroke:var(--c1s);stroke-width:1.5}
+.lab{fill:var(--mute);font-size:16px;text-anchor:middle}.lab.mv{fill:var(--hi);font-weight:700;font-size:18px}
+.dst{fill:var(--hi);opacity:.28}.ghost{fill:none;stroke:var(--hi);stroke-width:3;stroke-dasharray:7 5}
+.sel{fill:none;stroke:var(--hi);stroke-width:5}
+.lastf{fill:none;stroke:var(--mute);stroke-width:2;stroke-dasharray:4 4}.lastt{fill:none;stroke:var(--hi);stroke-width:2.5;opacity:.7}
+.hnt{fill:none;stroke:var(--hi);stroke-width:3.5;stroke-dasharray:9 6}
+.d0{fill:var(--c0);stroke:var(--c0s);stroke-width:1.5}.d1{fill:var(--c1);stroke:var(--c1s);stroke-width:1.5}
+.p0{fill:#161616}.p1{fill:#fff}.used{opacity:.28}
+.cnt{font-size:21px;font-weight:700;text-anchor:middle;dominant-baseline:central}.cnt0{fill:#161616}.cnt1{fill:#fff}
+.hb{fill:transparent;cursor:pointer}
+.msg{fill:var(--mute);font-size:18px;text-anchor:middle;dominant-baseline:central}
+.dot{fill:var(--hi)}
+#wrap{position:relative}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hid{opacity:0}
+.roll{animation:tumble .5s cubic-bezier(.2,.9,.3,1.1) both;transform-box:fill-box;transform-origin:center}
+@keyframes tumble{0%{transform:translate(-50px,-30px) rotate(-270deg) scale(.6);opacity:0}40%{opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>Backgammon</h1>
+  <div id="score"></div>
+  <button class="icon" id="menuBtn" aria-label="Settings">
+   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h16M3 11h16M3 16h16"/></svg>
+  </button>
+ </header>
+ <main>
+  <div id="wrap"><svg id="board" viewBox="0 0 880 660" role="img" aria-label="Backgammon board"></svg><svg id="fx" viewBox="0 0 880 660" aria-hidden="true"></svg></div>
+  <div id="side">
+   <div><div id="status"></div><div id="pips"></div></div>
+   <div id="controls">
+    <button id="undoBtn">Undo</button>
+    <button id="mainBtn" class="primary">Roll</button>
+    <button id="hintBtn">Hint</button>
+   </div>
+   <div id="coach">
+    <div id="fbBox" hidden><div class="lbl" id="fbLbl">Your last move</div><p><span class="grade" id="fbGrade"></span> <span id="fbText"></span></p></div>
+    <div id="hintBox" hidden><div class="lbl">Hint</div><p id="hintTxt"></p></div>
+    <div id="tipBox"><div class="lbl">Coach</div><p id="tipText"></p></div>
+   </div>
+  </div>
+ </main>
+</div>
+
+<div class="sheet" id="menu">
+ <div class="panel" role="dialog" aria-label="Settings">
+  <h2>Settings <button id="closeMenu">Close</button></h2>
+  <div class="field"><span>Opponent</span>
+   <div class="seg" id="segMode"><button data-v="cpu">Computer</button><button data-v="2p">Two players</button></div></div>
+  <div class="field"><span>Difficulty</span>
+   <div class="seg" id="segLevel"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button><button data-v="3">Expert</button></div></div>
+  <div class="field"><span>Coach tips</span>
+   <div class="seg" id="segCoach"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="field"><span>Haptics</span>
+   <div class="seg" id="segHap"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <p class="note">Changing the opponent starts a new game and resets the score. Difficulty and coaching change right away.</p>
+  <div class="row"><button id="newBtn">New game</button><button id="rulesBtn">How to play</button></div>
+  <button id="resetBtn">Reset score</button>
+ </div>
+</div>
+
+<div class="sheet" id="rules">
+ <div class="panel" role="dialog" aria-label="How to play">
+  <h2>How to play <button id="closeRules">Close</button></h2>
+  <p>Race your 15 checkers around the board and bear them all off before your opponent does. White moves from point 24 down to point 1; your home board is points 1–6, bottom right.</p>
+  <h3>Moving</h3>
+  <ul>
+   <li>Each die moves one checker that many points. One checker can use both dice. Doubles give four moves.</li>
+   <li>You can land on an empty point, your own point, or a point with a single opposing checker (a blot). Landing on a blot hits it and sends it to the bar.</li>
+   <li>You can't land on a point held by two or more opposing checkers.</li>
+   <li>Checkers on the bar must re-enter in the opponent's home board before anything else moves.</li>
+   <li>You must use both dice if you can. If only one can be played, play the larger.</li>
+  </ul>
+  <h3>Bearing off</h3>
+  <ul>
+   <li>Once all 15 checkers are in your home board, remove them with exact rolls (a 4 bears off from the 4-point).</li>
+   <li>A die larger than your farthest checker can bear that checker off.</li>
+  </ul>
+  <h3>Winning</h3>
+  <ul>
+   <li>Single game: 1 point. Gammon (loser bore off none): 2 points. Backgammon (loser bore off none and still has a checker on the bar or in your home board): 3 points.</li>
+   <li>This version plays without the doubling cube.</li>
+  </ul>
+  <h3>Using this board</h3>
+  <ul>
+   <li>Tap a checker, then tap a highlighted point. Numbers in blue show which points can move.</li>
+   <li>Undo takes back moves until you tap Done. Hint shows the engine's choice.</li>
+   <li>Notation: 13/7 means from point 13 to point 7. A * marks a hit; (2) means twice.</li>
+  </ul>
+  <h3>Strategy in five lines</h3>
+  <ul>
+   <li>Make points, don't leave blots. Two checkers on a point are safe and block your opponent.</li>
+   <li>Your 5-point and bar point (7) are the best points to make early.</li>
+   <li>Six points in a row (a prime) can't be jumped. Build blockades in front of enemy back checkers.</li>
+   <li>Ahead in the race? Play safe and run. Behind? Keep an anchor in their home board and wait for a shot.</li>
+   <li>Blots within 6 pips of an enemy checker get hit far more often than ones farther away.</li>
+  </ul>
+ </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- rules engine: c[pl][r], r = distance to home; 0 = off, 25 = bar ---------- */
+const START=()=>{const a=Array(26).fill(0);a[24]=2;a[13]=5;a[8]=3;a[6]=5;return a};
+const STARTK=START().join();
+const newState=()=>({c:[START(),START()]});
+const clone=s=>({c:[s.c[0].slice(),s.c[1].slice()]});
+const key=s=>s.c[0].join()+'|'+s.c[1].join();
+
+function canMove(s,pl,f,d){
+ const c=s.c[pl],o=s.c[1-pl];
+ if(!c[f]||(c[25]&&f!==25))return false;
+ const to=f-d;
+ if(to>=1)return o[25-to]<2;
+ for(let r=7;r<=25;r++)if(c[r])return false;
+ if(to===0)return true;
+ for(let r=f+1;r<=6;r++)if(c[r])return false;
+ return true;
+}
+function apply(s,pl,f,d){
+ const n=clone(s),c=n.c[pl],o=n.c[1-pl],to=Math.max(0,f-d);let hit=false;
+ c[f]--;
+ if(to>=1&&o[25-to]===1){o[25-to]=0;o[25]++;hit=true}
+ c[to]++;
+ return{s:n,m:{from:f,to,die:d,hit}};
+}
+function gen(s,pl,dice){
+ const hi=Math.max(...dice),lo=Math.min(...dice),orders=dice.length===2&&hi!==lo?[[hi,lo],[lo,hi]]:[dice];
+ let best=0,out=new Map();
+ for(const ord of orders){
+  let level=[{s,moves:[]}],depth=0;
+  for(const d of ord){
+   const next=new Map();
+   for(const nd of level){
+    const c=nd.s.c[pl];
+    for(let f=25;f>=1;f--){
+     if(!c[f]||!canMove(nd.s,pl,f,d))continue;
+     const r=apply(nd.s,pl,f,d),k=key(r.s);
+     if(!next.has(k))next.set(k,{s:r.s,moves:nd.moves.concat([r.m])});
+    }
+   }
+   if(!next.size)break;
+   level=[...next.values()];depth++;
+  }
+  if(depth>best){best=depth;out=new Map()}
+  if(depth&&depth===best)for(const nd of level){const k=key(nd.s);if(!out.has(k))out.set(k,nd)}
+ }
+ let list=[...out.values()];
+ if(best===1&&orders.length===2){const h=list.filter(x=>x.moves[0].die===hi);if(h.length)list=h}
+ if(!best)list=[{s,moves:[]}];
+ return{depth:best,list};
+}
+function legalFirsts(s,pl,rem){
+ if(!rem.length)return[];
+ const total=gen(s,pl,rem).depth;if(!total)return[];
+ const ds=[...new Set(rem)],c=s.c[pl];let res=[];
+ for(const d of ds){
+  const rem2=rem.slice();rem2.splice(rem2.indexOf(d),1);
+  for(let f=25;f>=1;f--){
+   if(!c[f]||!canMove(s,pl,f,d))continue;
+   const r=apply(s,pl,f,d);
+   if(total===1||gen(r.s,pl,rem2).depth===total-1)res.push(r.m);
+  }
+ }
+ if(total===1&&ds.length===2){const hi=Math.max(...ds);if(res.some(m=>m.die===hi))res=res.filter(m=>m.die===hi)}
+ return res;
+}
+
+/* ---------- evaluation ---------- */
+const WT=[0,1,2,3,4.5,6,6,5,3,1.5,1,.5,.5,.5,.5,.5,.5,.5,1.5,2,4,3.5,2,1.5,1];
+const pips=c=>{let p=0;for(let r=1;r<=25;r++)p+=r*c[r];return p};
+const backmost=c=>{for(let r=25;r>=1;r--)if(c[r])return r;return 0};
+const isContact=s=>backmost(s.c[0])+backmost(s.c[1])>25;
+const homePts=c=>{let n=0;for(let r=1;r<=6;r++)if(c[r]>=2)n++;return n};
+const allHome=c=>{for(let r=7;r<=25;r++)if(c[r])return false;return true};
+function risk(s,pl){
+ const c=s.c[pl],o=s.c[1-pl],blots=[];
+ for(let r=1;r<=24;r++)if(c[r]===1)blots.push(r);
+ if(!blots.length)return{shots:0,dmg:0};
+ const src=[];if(o[25])src.push(0);else for(let q=1;q<=24;q++)if(o[q])src.push(25-q);
+ const oh=homePts(o),open=m=>c[m]<2;
+ let shots=0,dmg=0;
+ for(let a=1;a<=6;a++)for(let b=1;b<=6;b++){
+  let best=0;
+  for(const r of blots){
+   const cost=25-r+4+oh*2;if(cost<=best)continue;
+   let hit=false;
+   for(const x of src){
+    const dist=r-x;if(dist<=0)continue;
+    if(dist===a||dist===b){hit=true;break}
+    if(a!==b){if(dist===a+b&&(open(x+a)||open(x+b))){hit=true;break}}
+    else for(let k=2;k<=4;k++){
+     if(dist!==a*k)continue;
+     let ok=true;for(let j=1;j<k;j++)if(!open(x+a*j)){ok=false;break}
+     if(ok)hit=true;break;
+    }
+    if(hit)break;
+   }
+   if(hit)best=cost;
+  }
+  if(best){shots++;dmg+=best}
+ }
+ return{shots,dmg:dmg/36};
+}
+function primeLen(c){let run=0,best=0,end=0;for(let r=1;r<=18;r++){if(c[r]>=2){run++;if(run>best){best=run;end=r}}else run=0}return{len:best,end}}
+function evalPos(s,pl){
+ const c=s.c[pl],o=s.c[1-pl];
+ if(c[0]===15)return 1000;if(o[0]===15)return-1000;
+ let v=pips(o)-pips(c);
+ if(!isContact(s)){
+  v+=2*c[0];
+  for(let r=7;r<=24;r++)v-=c[r]*.6;
+  for(let r=1;r<=6;r++)if(c[r]>3)v-=(c[r]-3)*.4;
+  return v;
+ }
+ for(let r=1;r<=24;r++)if(c[r]>=2)v+=WT[r];
+ const p=primeLen(c);
+ if(p.len>=2){
+  const bonus=[0,0,1,4,9,16,30][Math.min(6,p.len)],low=p.end-p.len+1;
+  let behind=false;for(let q=26-low;q<=25;q++)if(o[q]){behind=true;break}
+  v+=behind?bonus:bonus/3;
+ }
+ v-=risk(s,pl).dmg*.9;
+ v+=o[25]*(3+2.5*homePts(c));
+ v-=c[25]*(3+2.5*homePts(o));
+ for(let r=1;r<=24;r++)if(c[r]>3)v-=(c[r]-3)*.8;
+ for(let r=4;r<=11;r++)if(c[r]&&c[r]<=3)v+=.3;
+ return v;
+}
+function ply2(s,pl){
+ const op=1-pl;if(s.c[pl][0]===15)return 1000;let t=0;
+ for(let a=1;a<=6;a++)for(let b=a;b<=6;b++){
+  const g=gen(s,op,a===b?[a,a,a,a]:[a,b]);let bv=-Infinity;
+  for(const x of g.list){const e=evalPos(x.s,op);if(e>bv)bv=e}
+  t+=(a===b?1:2)*-bv;
+ }
+ return t/36;
+}
+
+/* ---------- opening book ---------- */
+const BOOK={'31':[[8,5],[6,5]],'42':[[8,4],[6,4]],'53':[[8,3],[6,3]],'61':[[13,7],[8,7]],'64':[[24,18],[13,9]],'62':[[24,18],[13,11]],'63':[[24,18],[13,10]],'65':[[24,18],[18,13]],'51':[[13,8],[6,5]],'52':[[13,8],[13,11]],'54':[[24,20],[13,8]],'41':[[24,23],[13,9]],'43':[[24,20],[13,10]],'32':[[24,21],[13,11]],'21':[[13,11],[6,5]]};
+const WHY={'31':'makes your 5-point, the most valuable point early in the game.','42':'makes your 4-point, a strong home-board point.','53':'makes your 3-point. Not the best point, but a made point beats leaving blots.','61':'makes your bar point (7), starting a blockade in front of the opponent\'s back checkers.','64':'splits the back checkers and brings a builder down, keeping the game flexible.','62':'splits to the opponent\'s bar point and brings a builder down from the midpoint.','63':'splits the back checkers and brings a builder down for next turn.','65':'is "lover\'s leap": one back checker runs all the way to safety on your midpoint.','51':'brings a checker down safely and slots your 5-point, ready to cover it.','52':'brings two builders down from the midpoint to aim at new points.','54':'splits the back checkers and brings a checker down safely.','41':'brings a builder into play and splits slightly at the back.','43':'splits to their 5-point and adds a builder.','32':'splits the back checkers and brings a builder down, a balanced developing play.','21':'slots your 5-point, hoping to cover it next turn, and adds a builder.'};
+function bookEntry(s,pl,rem){
+ if(rem.length!==2||rem[0]===rem[1]||s.c[pl].join()!==STARTK)return null;
+ const hi=Math.max(...rem),lo=Math.min(...rem),k=''+hi+lo,seq=BOOK[k];
+ let st=s;const moves=[];
+ for(const[f,t]of seq){if(!canMove(st,pl,f,f-t))return null;const r=apply(st,pl,f,f-t);st=r.s;moves.push(r.m)}
+ return{s:st,moves,k};
+}
+
+/* ---------- move choice and coaching ---------- */
+const rnd=n=>Math.floor(Math.random()*n);
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const deep=(x,pl)=>.5*x.v+.5*ply2(x.s,pl);
+function aiChoose(s,pl,rem,level){
+ const g=gen(s,pl,rem);if(!g.depth)return[];
+ if(level>=2){const bk=bookEntry(s,pl,rem);if(bk)return bk.moves}
+ const list=g.list.map(x=>({moves:x.moves,s:x.s,v:evalPos(x.s,pl)}));
+ if(level===0){if(Math.random()<.35)return list[rnd(list.length)].moves;list.forEach(x=>x.v+=gauss()*18)}
+ if(level===1)list.forEach(x=>x.v+=gauss()*6);
+ list.sort((a,b)=>b.v-a.v);
+ if(level===3){const top=list.slice(0,6);top.forEach(x=>x.v2=deep(x,pl));top.sort((a,b)=>b.v2-a.v2);return top[0].moves}
+ return list[0].moves;
+}
+function analyze(s,pl,rem){
+ const g=gen(s,pl,rem);if(!g.depth)return null;
+ const list=g.list.map(x=>({s:x.s,moves:x.moves,k:key(x.s),v:evalPos(x.s,pl)})).sort((a,b)=>b.v-a.v);
+ const top=list.slice(0,6);top.forEach(x=>x.v2=deep(x,pl));top.sort((a,b)=>b.v2-a.v2);
+ let best=top[0];
+ const bk=bookEntry(s,pl,rem);
+ if(bk){const e=list.find(x=>x.k===key(bk.s));if(e){if(e.v2==null)e.v2=deep(e,pl);e.moves=bk.moves;best=e}}
+ return{list,best};
+}
+function feats(sb,sa,pl){
+ const c=sa.c[pl],o=sa.c[1-pl],cb=sb.c[pl],made=[];
+ for(let r=1;r<=24;r++)if(c[r]>=2&&cb[r]<2)made.push(r);
+ made.sort((a,b)=>WT[b]-WT[a]);
+ return{made,hits:o[25]-sb.c[1-pl][25],shots:risk(sa,pl).shots,race:!isContact(sa),off:c[0]-cb[0],prime:primeLen(c).len};
+}
+const ptName=r=>r===7?'your bar point':r<=12?`your ${r}-point`:r<=18?`the ${r}-point`:`an anchor on their ${25-r}-point`;
+function praise(f){
+ const p=[];
+ if(f.race)return f.off?`It bears off ${f.off}.`:'It keeps the race moving efficiently.';
+ if(f.hits)p.push('hits a blot');
+ if(f.made.length)p.push('makes '+ptName(f.made[0]));
+ if(f.shots===0)p.push('leaves no shots');
+ else if(!p.length)p.push('keeps your position flexible');
+ return 'It '+p.join(', ').replace(/, ([^,]*)$/,' and $1')+'.';
+}
+function why(b,u){
+ if(b.race&&u.race)return b.off>u.off?`it bears off ${b.off} instead of ${u.off}`:'it uses the roll more efficiently in the race';
+ const r=[];
+ if(b.hits>u.hits)r.push('it hits, sending a checker back');
+ const np=b.made.filter(x=>!u.made.includes(x));if(np.length)r.push('it makes '+ptName(np[0]));
+ if(b.prime>u.prime&&b.prime>=3)r.push(`it builds a ${b.prime}-point blockade`);
+ if(b.shots+2<u.shots)r.push(`it's safer: ${b.shots} of 36 rolls hit you, versus ${u.shots} after your move`);
+ if(!r.length&&u.hits>b.hits)r.push('your hit left you more exposed than it gained');
+ if(!r.length)r.push('it keeps a better mix of safety, structure and flexibility');
+ return r.slice(0,2).join(', and ');
+}
+const PRINCIPLES=[
+ 'Make points, not blots: two or more checkers on a point are safe and block your opponent.',
+ 'Your 5-point and bar point (7) are the most valuable points to make early.',
+ 'Bring builders (checkers on points 6–11) into range of the points you want to make.',
+ 'Get your back checkers moving before your opponent builds a blockade in front of them.',
+ 'If you must leave a blot, keep it 7 or more pips from enemy checkers: indirect shots are much harder to hit.',
+ 'Six consecutive made points form a prime that can\'t be jumped.',
+ 'Holding an anchor (a made point) in your opponent\'s home board keeps you safe while you wait for a shot.'
+];
+
+/* ---------- notation ---------- */
+function fmt(moves,pl,view){
+ const out=[];
+ for(const m of moves){
+  const p=out.find(x=>x.to===m.from&&!x.hit&&x.to!==0);
+  if(p&&m.from!==25){p.to=m.to;p.hit=m.hit}else out.push({from:m.from,to:m.to,hit:m.hit});
+ }
+ const nm=r=>r===25?'bar':r===0?'off':(pl===view?r:25-r);
+ const txt=out.map(m=>`${nm(m.from)}/${nm(m.to)}${m.hit?'*':''}`),res=[];
+ for(const t of txt){const e=res.find(x=>x.t===t);if(e)e.n++;else res.push({t,n:1})}
+ return res.map(x=>x.n>1?`${x.t}(${x.n})`:x.t).join(' ');
+}
+
+/* ---------- game state ---------- */
+const die=()=>{try{const a=new Uint8Array(1);do crypto.getRandomValues(a);while(a[0]>=252);return a[0]%6+1}catch(e){return rnd(6)+1}};
+let G,timers=[],ana=null,memo={};
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
+function fresh(k){return{s:newState(),turn:0,dice:[],rem:[],phase:'opening',played:[],hist:[],last:null,open:null,start:null,
+ mode:k.mode||'cpu',level:k.level??1,coach:k.coach??true,haptics:k.haptics??true,score:k.score||[0,0],msg:'Roll to see who goes first.',fb:null,tip:'',hint:null,sel:null,n:0}}
+const isHuman=pl=>G.mode==='2p'||pl===0;
+const name=pl=>G.mode==='cpu'?(pl?'Computer':'You'):(pl?'Red':'White');
+const verb=pl=>name(pl)==='You'?'':'s';
+const view=()=>G.mode==='2p'&&G.phase!=='opening'&&G.phase!=='over'?G.turn:0;
+const absOf=(pl,r)=>pl===0?r:25-r;
+const fullDice=()=>G.dice[0]===G.dice[1]?[G.dice[0],G.dice[0],G.dice[0],G.dice[0]]:G.dice.slice();
+function firsts(){
+ if(G.phase!=='move')return[];
+ const k=key(G.s)+G.turn+G.rem.join();
+ if(memo.fk!==k){memo.fk=k;memo.f=legalFirsts(G.s,G.turn,G.rem)}
+ return memo.f;
+}
+function dests(){
+ const res=new Map();if(G.sel==null)return res;
+ const pl=G.turn;
+ (function rec(st,rm,f,path){
+  for(const m of legalFirsts(st,pl,rm).filter(x=>x.from===f)){
+   const r=apply(st,pl,m.from,m.die),p=path.concat([r.m]);
+   if(!res.has(m.to)||res.get(m.to).length>p.length)res.set(m.to,p);
+   if(m.to>0&&!m.hit){const rm2=rm.slice();rm2.splice(rm2.indexOf(m.die),1);if(rm2.length)rec(r.s,rm2,m.to,p)}
+  }
+ })(G.s,G.rem,G.sel,[]);
+ return res;
+}
+function save(){try{localStorage.setItem('bg.v1',JSON.stringify(G))}catch(e){}}
+
+function newGame(){
+ clearTimers();ana=null;
+ G=fresh(G||{});
+ if(!G.coach)G.tip='';
+ else G.tip='Tap Roll. Each side rolls one die; the higher die moves first, using both numbers.';
+ render();save();
+}
+function rollOpening(){
+ const a=die(),b=die();G.open=[a,b];rolled=true;buzz('roll');
+ if(a===b){G.msg=`Both rolled ${a}. Roll again.`;render();save();return}
+ G.turn=a>b?0:1;G.dice=[a,b];G.rem=[a,b];G.phase='move';
+ G.msg=`${name(G.turn)} start${verb(G.turn)} with ${Math.max(a,b)}-${Math.min(a,b)}.`;
+ startMove();
+}
+function roll(){
+ const a=die(),b=die();rolled=true;if(isHuman(G.turn))buzz('roll');G.dice=[a,b];G.rem=a===b?[a,a,a,a]:[a,b];G.phase='move';G.open=null;
+ G.msg=isHuman(G.turn)?(G.mode==='cpu'?`You rolled ${a}-${b}.`:`${name(G.turn)} rolled ${a}-${b}.`):`Computer rolled ${a}-${b}.`;
+ startMove();
+}
+function startMove(){
+ G.hist=[];G.played=[];G.start=clone(G.s);G.sel=null;G.hint=null;ana=null;
+ const pl=G.turn,f=firsts();
+ if(isHuman(pl)){
+  if(!f.length)G.msg+=' No legal moves.';
+  G.tip=G.coach?tipFor(G.s,pl,G.rem,f):'';
+  if(G.coach&&f.length)later(()=>{ana=analyze(G.start,pl,fullDice())},80);
+  render();save();
+ }else{render();save();later(aiMove,550)}
+}
+function tipFor(s,pl,rem,f){
+ const c=s.c[pl],o=s.c[1-pl],pm=pips(c),po=pips(o);
+ const bk=bookEntry(s,pl,rem);
+ if(bk&&f.length)return`Opening ${bk.k[0]}-${bk.k[1]}: the standard play is ${fmt(bk.moves,pl,pl)}. It ${WHY[bk.k]}`;
+ if(!f.length)return c[25]?'Every entry point for this roll is blocked by two or more opposing checkers, so you can\'t come in. Your turn passes.':'No legal move with this roll. It happens; your turn passes.';
+ if(c[25])return'You have a checker on the bar. It must re-enter first, in the opponent\'s home board: a 1 enters on point 24, a 6 on point 19.';
+ if(!isContact(s))return allHome(c)?'Bearing off: remove a checker for each die from the matching point. A die higher than your farthest checker bears that checker off. Try to bear off two every turn.':`Contact is broken, so this is a pure race. Bring checkers home with as little waste as possible. Pips: you ${pm}, opponent ${po}.`;
+ if(f.some(m=>m.hit))return'You can hit a blot. Hitting puts their checker on the bar and costs them pips. It\'s usually strong, especially if the hit also makes a point or the blot is in your home board.';
+ if(o[25])return'Your opponent is on the bar. Each point you hold in your home board makes it harder for them to come in. Avoid leaving blots where they enter.';
+ if(pm<po-15)return`You lead the race by ${po-pm} pips. Play safe: bring your back checkers home and avoid leaving shots.`;
+ if(pm>po+20)return`You trail the race by ${pm-po} pips. Keep contact: hold an anchor in their home board and wait for a shot.`;
+ return PRINCIPLES[G.n%PRINCIPLES.length];
+}
+function doMoves(path){
+ const pl=G.turn,old=G.s,last=path[path.length-1];
+ buzz(last.hit?'hit':'move');
+ for(const m of path){
+  G.hist.push({s:G.s,rem:G.rem.slice(),played:G.played.slice()});
+  G.s=apply(G.s,pl,m.from,m.die).s;G.rem.splice(G.rem.indexOf(m.die),1);G.played.push(m);
+ }
+ G.sel=null;G.hint=null;
+ animate(old,G.s,pl,path[0].from,last.to,last.hit,false);
+ if(G.s.c[pl][0]===15){if(G.coach)feedback();endGame(pl);return}
+ const f=firsts();
+ G.msg=f.length?`${G.rem.length} move${G.rem.length>1?'s':''} left: ${G.rem.join(', ')}.`:'Tap Done to end your turn, or Undo.';
+ render();save();
+}
+function undo(){
+ const h=G.hist.pop();if(!h)return;
+ G.s=h.s;G.rem=h.rem;G.played=h.played;G.sel=null;G.hint=null;
+ G.msg=`${G.rem.length} move${G.rem.length>1?'s':''} left: ${G.rem.join(', ')}.`;
+ render();save();
+}
+function feedback(){
+ const pl=G.turn;
+ if(!ana)ana=analyze(G.start,pl,fullDice());
+ if(!ana){G.fb=null;return}
+ const k=key(G.s),e=ana.list.find(x=>x.k===k),b=ana.best;
+ if(!e)return;
+ if(e.v2==null)e.v2=deep(e,pl);
+ const diff=b.v2-e.v2,uf=feats(G.start,G.s,pl),bf=feats(G.start,b.s,pl);
+ const who=G.mode==='2p'?`${name(pl)}'s last move`:'Your last move';
+ let g,cls,text;
+ if(e.k===b.k||diff<=1){g=e.k===b.k?'Best move.':'Excellent.';cls='g0';text=`${fmt(G.played,pl,pl)}. ${praise(uf)}`}
+ else{
+  g=diff<5?'Good.':diff<12?'Inaccuracy.':diff<25?'Mistake.':'Blunder.';
+  cls=diff<5?'g1':diff<12?'g2':'g3';
+  text=`You played ${fmt(G.played,pl,pl)}. Stronger: ${fmt(b.moves,pl,pl)}, because ${why(bf,uf)}.`;
+ }
+ G.fb={who,g,cls,text};
+}
+function done(){
+ if(firsts().length)return;
+ if(G.coach&&isHuman(G.turn)&&G.played.length)feedback();
+ finishTurn();
+}
+function finishTurn(){
+ const pl=G.turn;
+ G.last={pl,moves:G.played.slice()};
+ const played=G.played.length?fmt(G.played,pl,G.mode==='cpu'?0:1-pl):'';
+ G.turn=1-pl;G.phase='roll';G.dice=[];G.rem=[];G.played=[];G.hist=[];G.sel=null;G.hint=null;G.n++;ana=null;
+ if(G.mode==='cpu'){
+  if(pl===1)G.msg=(played?`Computer played ${played}.`:'Computer couldn\'t move.')+' Your roll.';
+  else G.msg='Computer is rolling…';
+ }else G.msg=(played?`${name(pl)} played ${played}. `:'')+`${name(G.turn)} to roll.`;
+ if(isHuman(G.turn))G.tip=G.coach?'Tap Roll, or tap the empty dice area on the board.':'';
+ render();save();
+ if(!isHuman(G.turn))later(roll,650);
+}
+function aiMove(){
+ const pl=G.turn;
+ if(!firsts().length){G.msg+=' Computer can\'t move.';render();later(finishTurn,1200);return}
+ G.msg='Computer is thinking…';render();
+ later(()=>{
+  const moves=aiChoose(G.s,pl,G.rem,G.level);let i=0;
+  const step=()=>{
+   const m=moves[i++],old=G.s;
+   G.s=apply(G.s,pl,m.from,m.die).s;G.rem.splice(G.rem.indexOf(m.die),1);G.played.push(m);
+   animate(old,G.s,pl,m.from,m.to,m.hit,true);
+   G.msg='Computer is moving…';render();save();
+   if(G.s.c[pl][0]===15){later(()=>endGame(pl),500);return}
+   if(i<moves.length)later(step,480);else later(finishTurn,650);
+  };
+  step();
+ },40);
+}
+function endGame(w){
+ const lo=G.s.c[1-w];let pts=1,kind='a single game';
+ if(lo[0]===0){pts=2;kind='a gammon';let bg=lo[25]>0;for(let r=19;r<=24;r++)if(lo[r])bg=true;if(bg){pts=3;kind='a backgammon'}}
+ G.score[w]+=pts;G.phase='over';G.sel=null;G.hint=null;G.last=null;G.rem=[];
+ G.msg=`${name(w)} win${verb(w)} ${kind} (+${pts}).`;
+ if(isHuman(w))buzz('win');
+ if(G.coach)G.tip=pts>1?'Gammons count double. When you\'re far behind, focus on getting at least one checker off to save the gammon.':'Tap New game to play again. The score keeps a running total.';
+ render();save();
+}
+function showHint(){
+ if(G.phase!=='move'||!isHuman(G.turn)||!firsts().length)return;
+ const pl=G.turn,moves=aiChoose(G.s,pl,G.rem,3);
+ G.hint=moves;render();
+}
+function main(){
+ if(G.phase==='opening')rollOpening();
+ else if(G.phase==='roll'&&isHuman(G.turn))roll();
+ else if(G.phase==='move'&&isHuman(G.turn))done();
+ else if(G.phase==='over')newGame();
+}
+
+/* ---------- drawing ---------- */
+const W=880,H=660,M=12,PW=60,BW=52,PH=250,TOP=12,BOT=648,R=25,MID=330,TX=796,TW=72;
+const colX=i=>M+i*PW+(i>=6?BW:0);
+const BX=M+6*PW+BW/2,RX=(M+6*PW+BW+M+12*PW+BW)/2,LX=(M+M+6*PW)/2;
+const geom=p=>p<=12?{x:colX(12-p),top:false,col:12-p}:{x:colX(p-13),top:true,col:p-13};
+const stackY=(top,k,n)=>{const st=n>5?(PH-2*R)/(n-1):2*R;return top?TOP+R+k*st:BOT-R-k*st};
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,3,6,2,5,8]};
+function dieSvg(x,y,s,v,pl,used){
+ let h=`<g class="${used?'used':''}"><g class="${rolled?'roll':''}"><rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" class="d${pl}"/>`;
+ for(const i of PIPS[v]){const cx=x+s*(.25+.25*(i%3)),cy=y+s*(.25+.25*Math.floor(i/3));h+=`<circle cx="${cx}" cy="${cy}" r="${s*.085}" class="p${pl}"/>`}
+ return h+'</g></g>';
+}
+const barY=(o,k,n)=>{const st=n>5?200/(n-1):46;return o===0?MID+30+R+k*st:MID-30-R-k*st};
+/* ---------- animation ---------- */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hidden=new Map();let rolled=false;
+const hkey=(o,r)=>o+':'+(r===25?'bar':r===0?'off':absOf(o,r));
+const hidN=(o,where)=>hidden.get(o+':'+where)||0;
+function spot(s,o,r){
+ const n=Math.max(1,s.c[o][r]),k=n-1;
+ if(r===25)return{x:BX,y:barY(o,k,n)};
+ if(r===0)return{x:TX+TW/2,y:o===0?BOT-11-k*15.5:TOP+11+k*15.5};
+ const g=geom(absOf(o,r));return{x:g.x+PW/2,y:stackY(g.top,k,n)};
+}
+const durOf=(a,b)=>Math.min(480,220+Math.hypot(b.x-a.x,b.y-a.y)*.4);
+function fly(o,a,b,k,delay,onEnd){
+ hidden.set(k,(hidden.get(k)||0)+1);
+ const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ c.setAttribute('class','k'+o);c.setAttribute('r',R-1);c.setAttribute('cx',a.x);c.setAttribute('cy',a.y);
+ $('fx').appendChild(c);
+ const dist=Math.hypot(b.x-a.x,b.y-a.y),dur=durOf(a,b),lift=Math.min(70,dist*.18);let t0=null;
+ const step=ts=>{
+  if(t0==null)t0=ts+delay;
+  const t=Math.min(1,Math.max(0,(ts-t0)/dur)),e=t<.5?4*t*t*t:1-((2-2*t)**3)/2,arc=Math.sin(Math.PI*t);
+  c.setAttribute('cx',a.x+(b.x-a.x)*e);c.setAttribute('cy',a.y+(b.y-a.y)*e-arc*lift);c.setAttribute('r',R-1+4*arc);
+  if(t<1){requestAnimationFrame(step);return}
+  c.remove();const v=(hidden.get(k)||1)-1;if(v>0)hidden.set(k,v);else hidden.delete(k);
+  render();if(onEnd)onEnd();
+ };
+ requestAnimationFrame(step);
+}
+function animate(old,now,o,from,to,hit,ai){
+ if(RM)return;
+ const a=spot(old,o,from),b=spot(now,o,to),d=durOf(a,b);
+ fly(o,a,b,hkey(o,to),0,ai&&hit?()=>buzz('hit'):null);
+ if(hit){const op=1-o;fly(op,spot(old,op,25-to),spot(now,op,25),hkey(op,25),d*.8)}
+}
+/* ---------- haptics ---------- */
+function tick(){try{const l=document.createElement('label'),i=document.createElement('input');l.ariaHidden='true';l.style.display='none';i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
+function buzz(kind){
+ if(!G||!G.haptics)return;
+ const pat={tap:8,move:14,hit:[22,50,22],roll:[8,40,8],win:[25,70,25,70,50]}[kind];
+ try{if(navigator.vibrate&&navigator.vibrate(pat))return}catch(e){}
+ const n=Array.isArray(pat)?Math.ceil(pat.length/2):1;
+ for(let i=0;i<n;i++)i?setTimeout(tick,i*90):tick();
+}
+const cnt=(pl,p)=>pl===0?G.s.c[0][p]:G.s.c[1][25-p];
+function render(){
+ const pl=G.turn,v=view(),human=isHuman(pl),moving=G.phase==='move'&&human;
+ const f=moving?firsts():[];
+ if(moving&&G.sel==null){const fr=[...new Set(f.map(m=>m.from))];if(fr.length===1&&fr[0]===25)G.sel=25}
+ const ds=moving?dests():new Map();
+ const froms=new Set(f.map(m=>absOf(pl,m.from)));
+ let h=`<rect class="frame" x="0" y="0" width="${W}" height="${H}" rx="16"/><rect class="barr" x="${M+6*PW}" y="0" width="${BW}" height="${H}"/>`;
+ h+=`<rect class="barr" x="${TX}" y="${TOP}" width="${TW}" height="${PH}" rx="8"/><rect class="barr" x="${TX}" y="${BOT-PH}" width="${TW}" height="${PH}" rx="8"/>`;
+ const tri=(p,cls)=>{const g=geom(p),x=g.x+2,w=PW-4,tip=PH*.92;return g.top?`<polygon class="${cls}" points="${x},${TOP} ${x+w},${TOP} ${x+w/2},${TOP+tip}"/>`:`<polygon class="${cls}" points="${x},${BOT} ${x+w},${BOT} ${x+w/2},${BOT-tip}"/>`};
+ for(let p=1;p<=24;p++){const g=geom(p);h+=tri(p,(g.col+(g.top?1:0))%2?'pA':'pB')}
+ // destinations
+ for(const[to]of ds){
+  if(to===0)h+=`<rect class="dst" x="${pl===0?TX:TX}" y="${pl===0?BOT-PH:TOP}" width="${TW}" height="${PH}" rx="8"/>`;
+  else h+=tri(absOf(pl,to),'dst');
+ }
+ if(G.hint)for(const m of G.hint){
+  for(const r of[m.from,m.to]){
+   if(r===25)continue;
+   if(r===0)h+=`<rect class="hnt" x="${TX+2}" y="${(pl===0?BOT-PH:TOP)+2}" width="${TW-4}" height="${PH-4}" rx="8"/>`;
+   else h+=tri(absOf(pl,r),'hnt');
+  }
+ }
+ // labels
+ for(let p=1;p<=24;p++){const g=geom(p),n=v===0?p:25-p;h+=`<text class="lab${froms.has(p)?' mv':''}" x="${g.x+PW/2}" y="${g.top?288:384}">${n}</text>`}
+ // checkers on points
+ for(let p=1;p<=24;p++){
+  const g=geom(p);let o=0,n=cnt(0,p);if(!n){o=1;n=cnt(1,p)}
+  for(let k=0;k<n;k++){
+   const cy=stackY(g.top,k,n);h+=`<circle class="k${o}${k>=n-hidN(o,p)?' hid':''}" cx="${g.x+PW/2}" cy="${cy}" r="${R-1}"/>`;
+   if(n>5&&k===n-1&&!hidN(o,p))h+=`<text class="cnt cnt${o}" x="${g.x+PW/2}" y="${cy}">${n}</text>`;
+  }
+ }
+ // bar
+ for(const o of[0,1]){const n=G.s.c[o][25];for(let k=0;k<n;k++)h+=`<circle class="k${o}${k>=n-hidN(o,'bar')?' hid':''}" cx="${BX}" cy="${barY(o,k,n)}" r="${R-1}"/>`}
+ if(froms.has(25))h+=`<circle class="dot" cx="${BX}" cy="${MID}" r="7"/>`;
+ // borne off
+ for(const o of[0,1]){const n=G.s.c[o][0];for(let k=0;k<n;k++){const y=o===0?BOT-4-14-k*15.5:TOP+4+k*15.5;h+=`<rect class="k${o}${k>=n-hidN(o,'off')?' hid':''}" x="${TX+8}" y="${y}" width="${TW-16}" height="14" rx="4"/>`}}
+ // last move markers
+ if(G.last&&G.last.moves.length&&!G.played.length&&G.phase!=='over'){
+  const lp=G.last.pl,seen=new Set();
+  for(const m of G.last.moves){
+   if(m.to>0&&!seen.has(m.to)){seen.add(m.to);const p=absOf(lp,m.to),g=geom(p),n=cnt(lp,p);if(n)h+=`<circle class="lastt" cx="${g.x+PW/2}" cy="${stackY(g.top,n-1,n)}" r="${R+3}"/>`}
+  }
+  for(const m of G.last.moves){
+   if(m.from===25)continue;const p=absOf(lp,m.from),g=geom(p),n=cnt(lp,p)+cnt(1-lp,p);
+   if(n<5)h+=`<circle class="lastf" cx="${g.x+PW/2}" cy="${stackY(g.top,n,n+1)}" r="${R-3}"/>`;
+  }
+ }
+ // selection + ghosts
+ if(G.sel!=null){
+  if(G.sel===25){const n=G.s.c[pl][25];h+=`<circle class="sel" cx="${BX}" cy="${barY(pl,n-1,n)}" r="${R+1}"/>`}
+  else{const p=absOf(pl,G.sel),g=geom(p),n=cnt(pl,p);h+=`<circle class="sel" cx="${g.x+PW/2}" cy="${stackY(g.top,n-1,n)}" r="${R+1}"/>`}
+  for(const[to]of ds){if(!to)continue;const p=absOf(pl,to),g=geom(p),n=cnt(pl,p);h+=`<circle class="ghost" cx="${g.x+PW/2}" cy="${stackY(g.top,Math.min(n,4),Math.min(n+1,5))}" r="${R-2}"/>`}
+ }
+ // dice
+ if(G.phase==='opening'&&G.open){h+=dieSvg(LX-28,MID-28,56,G.open[1],1,false)+dieSvg(RX-28,MID-28,56,G.open[0],0,false)}
+ else if(G.phase==='opening')h+=`<text class="msg" x="${RX}" y="${MID}">Tap to roll</text>`;
+ else if(G.dice.length){
+  const cx=pl===0?RX:LX;
+  if(G.dice[0]===G.dice[1]){const used=4-G.rem.length;for(let i=0;i<4;i++)h+=dieSvg(cx-98+i*50,MID-22,44,G.dice[0],pl,i<used)}
+  else{const rem=G.rem.slice();G.dice.forEach((d,i)=>{const j=rem.indexOf(d),u=j<0;if(!u)rem.splice(j,1);h+=dieSvg(cx-61+i*66,MID-28,56,d,pl,u)})}
+ }else if(G.phase==='roll'&&human)h+=`<text class="msg" x="${pl===0?RX:LX}" y="${MID}">Tap to roll</text>`;
+ // hit boxes
+ for(let p=1;p<=24;p++){const g=geom(p);h+=`<rect class="hb" data-t="${p}" x="${g.x}" y="${g.top?0:354}" width="${PW}" height="306"/>`}
+ h+=`<rect class="hb" data-t="bar" x="${M+6*PW}" y="0" width="${BW}" height="${H}"/><rect class="hb" data-t="off" x="${TX-6}" y="0" width="${W-TX+6}" height="${H}"/>`;
+ h+=`<rect class="hb" data-t="dice" x="${M}" y="306" width="${M+12*PW+BW-M}" height="48"/>`;
+ $('board').innerHTML=h;rolled=false;
+
+ // side panel
+ const s0=G.score[0],s1=G.score[1];
+ $('score').innerHTML=G.mode==='cpu'?`You <b>${s0}</b> · <b>${s1}</b> Computer`:`White <b>${s0}</b> · <b>${s1}</b> Red`;
+ $('status').textContent=G.msg;
+ $('pips').textContent=`Pips: ${name(0)} ${pips(G.s.c[0])} · ${name(1)} ${pips(G.s.c[1])}`;
+ const mb=$('mainBtn');
+ let label='Roll',dis=false;
+ if(G.phase==='opening')label='Roll';
+ else if(G.phase==='roll'){label='Roll';dis=!human}
+ else if(G.phase==='move'){label=human&&!f.length&&!G.played.length?'Pass':'Done';dis=!human||f.length>0}
+ else if(G.phase==='over')label='New game';
+ mb.textContent=label;mb.disabled=dis;
+ $('undoBtn').disabled=!(moving&&G.hist.length);
+ $('hintBtn').hidden=!G.coach;$('hintBtn').disabled=!(moving&&f.length);
+ $('controls').style.gridTemplateColumns=G.coach?'1fr 1.5fr 1fr':'1fr 2fr';
+ $('coach').hidden=!G.coach;
+ $('fbBox').hidden=!G.fb;
+ if(G.fb){$('fbLbl').textContent=G.fb.who;$('fbGrade').textContent=G.fb.g;$('fbGrade').className='grade '+G.fb.cls;$('fbText').textContent=G.fb.text}
+ $('hintBox').hidden=!G.hint;
+ if(G.hint)$('hintTxt').textContent=G.hint.length?fmt(G.hint,pl,pl):'No move';
+ $('tipBox').hidden=!G.tip;$('tipText').textContent=G.tip;
+ // settings state
+ for(const b of $('segMode').children)b.setAttribute('aria-pressed',b.dataset.v===G.mode);
+ for(const b of $('segLevel').children)b.setAttribute('aria-pressed',+b.dataset.v===G.level);
+ for(const b of $('segCoach').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===G.coach);
+ for(const b of $('segHap').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===G.haptics);
+ $('segLevel').closest('.field').style.opacity=G.mode==='cpu'?1:.4;
+}
+
+/* ---------- input ---------- */
+$('board').addEventListener('click',e=>{
+ const t=e.target.closest('[data-t]');if(!t)return;
+ const val=t.dataset.t;
+ if(G.phase==='opening'||(G.phase==='roll'&&isHuman(G.turn))){main();return}
+ if(val==='dice')return;
+ if(G.phase!=='move'||!isHuman(G.turn))return;
+ const pl=G.turn,rel=val==='bar'?25:val==='off'?0:absOf(pl,+val);
+ if(G.sel!=null){const d=dests();if(d.has(rel)){doMoves(d.get(rel));return}}
+ G.sel=rel>0&&firsts().some(m=>m.from===rel)&&G.sel!==rel?rel:null;
+ if(G.sel!=null)buzz('tap');
+ render();
+});
+$('mainBtn').onclick=main;
+$('undoBtn').onclick=undo;
+$('hintBtn').onclick=showHint;
+const sheet=(id,open)=>$(id).classList.toggle('open',open);
+$('menuBtn').onclick=()=>sheet('menu',true);
+$('closeMenu').onclick=()=>sheet('menu',false);
+$('rulesBtn').onclick=()=>{sheet('menu',false);sheet('rules',true)};
+$('closeRules').onclick=()=>sheet('rules',false);
+for(const id of['menu','rules'])$(id).addEventListener('click',e=>{if(e.target.id===id)sheet(id,false)});
+$('segMode').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===G.mode)return;G.mode=b.dataset.v;G.score=[0,0];newGame();sheet('menu',false)};
+$('segLevel').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.level=+b.dataset.v;render();save()};
+$('segCoach').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;G.coach=b.dataset.v==='1';
+ if(!G.coach){G.fb=null;G.hint=null;G.tip=''}
+ else if(G.phase==='move'&&isHuman(G.turn))G.tip=tipFor(G.start||G.s,G.turn,fullDice(),legalFirsts(G.start||G.s,G.turn,fullDice()));
+ else G.tip='Coach is on. You\'ll get a tip each roll and a rating after each move.';
+ render();save();
+};
+$('segHap').onclick=e=>{const b=e.target.closest('button');if(!b)return;G.haptics=b.dataset.v==='1';buzz('tap');render();save()};
+$('newBtn').onclick=()=>{newGame();sheet('menu',false)};
+$('resetBtn').onclick=()=>{G.score=[0,0];render();save();sheet('menu',false)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){sheet('menu',false);sheet('rules',false)}});
+
+/* ---------- boot ---------- */
+function resume(){
+ if(G.phase==='move'&&!G.start)G.start=clone(G.s);
+ if(!isHuman(G.turn)){
+  if(G.phase==='roll')later(roll,650);
+  else if(G.phase==='move')later(aiMove,500);
+ }
+}
+function start(data){
+ let d=data&&data.s?data:null;
+ if(!d){try{d=JSON.parse(localStorage.getItem('bg.v1'))}catch(e){}}
+ if(d&&d.s&&d.s.c){G=Object.assign(fresh(d),d);G.sel=null;G.hint=null;render();resume()}
+ else{G=fresh({});newGame()}
+}
+window.claude?.hot?.snapshot?.(()=>G);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

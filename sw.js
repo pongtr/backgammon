@@ -1,5 +1,5 @@
 // Offline cache for Backgammon. Bump VERSION when any file changes.
-const VERSION = 'bg-v2';
+const VERSION = 'bg-v3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

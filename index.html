@@ -170,6 +170,15 @@ svg text{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,sys
    <li>Ahead in the race? Play safe and run. Behind? Keep an anchor in their home board and wait for a shot.</li>
    <li>Blots within 6 pips of an enemy checker get hit far more often than ones farther away.</li>
   </ul>
+  <div id="installHelp">
+  <h3>Install as an app</h3>
+  <ul>
+   <li><b>iPhone or iPad:</b> in Safari, tap Share (the square with an arrow), then Add to Home Screen, then Add.</li>
+   <li><b>Android:</b> in Chrome, tap the ⋮ menu, then Install app (or Add to Home screen).</li>
+   <li><b>Computer:</b> in Chrome or Edge, click the install icon in the address bar. In Safari on a Mac, choose File, then Add to Dock.</li>
+  </ul>
+  <p class="note">Once installed, it opens full-screen and works offline. Open it once with a connection to get updates.</p>
+  </div>
   <h3>About</h3>
   <p>I wanted to learn backgammon and couldn't find a good free app without ads, so I had Claude build this one. No ads, no tracking, no account. Your games stay on your device.</p>
   <p class="note">Free and open source under the MIT License. Play it, share it, fork it: <a href="https://github.com/pongtr/backgammon" style="color:var(--hi)">github.com/pongtr/backgammon</a></p>
@@ -777,6 +786,7 @@ window.claude?.hot?.snapshot?.(()=>G);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){const e=document.getElementById('installHelp');if(e)e.hidden=true}</script>
 <script>if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

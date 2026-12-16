@@ -16,6 +16,7 @@ Feel free to play it, share it, fork it, or change it however you like.
 - A coach that gives a tip before each move, rates your move afterwards and suggests stronger plays
 - A Hint button, pip counts, and a built-in "How to play" guide
 - Smooth checker animations and haptic feedback
+- Once the checkers have passed each other, an **Auto-finish race** button plays out the rest of the game quickly
 - Works offline and installs to your home screen
 - No ads, no tracking, no account; your games are saved only on your device
 

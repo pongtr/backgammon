@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Backgammon</title>
-<meta name="claude:search" content="A minimalist backgammon game for phone and desktop. Play against a computer opponent with four difficulty levels, or pass the phone in two-player mode. Checkers glide between points, dice tumble, and moves give haptic feedback. A built-in coach gives tips before each move, rates your moves and suggests stronger plays, with hints and a rules guide for beginners. Clean flat board with white and red checkers.">
+<meta name="claude:search" content="A minimalist backgammon game for phone and desktop. Play against a computer opponent with four difficulty levels, or pass the phone in two-player mode. Checkers glide between points, dice tumble, and moves give haptic feedback. Once contact is broken, the race can be auto-played to the end. A built-in coach gives tips before each move, rates your moves and suggests stronger plays, with hints and a rules guide for beginners. Clean flat board with white and red checkers.">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fafaf8,#0f0f0f);--ink:light-dark(#161616,#ecebe7);--mute:light-dark(#75726b,#8f8d88);
@@ -108,6 +108,7 @@ svg text{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Inter,sys
     <button id="mainBtn" class="primary">Roll</button>
     <button id="hintBtn">Hint</button>
    </div>
+   <button id="autoBtn" hidden>Auto-finish race</button>
    <div id="coach">
     <div id="fbBox" hidden><div class="lbl" id="fbLbl">Your last move</div><p><span class="grade" id="fbGrade"></span> <span id="fbText"></span></p></div>
     <div id="hintBox" hidden><div class="lbl">Hint</div><p id="hintTxt"></p></div>
@@ -417,6 +418,8 @@ const clearTimers=()=>{timers.forEach(clearTimeout);timers=[]};
 function fresh(k){return{s:newState(),turn:0,dice:[],rem:[],phase:'opening',played:[],hist:[],last:null,open:null,start:null,
  mode:k.mode||'cpu',level:k.level??1,coach:k.coach??true,haptics:k.haptics??true,score:k.score||[0,0],msg:'Roll to see who goes first.',fb:null,tip:'',hint:null,sel:null,n:0}}
 const isHuman=pl=>G.mode==='2p'||pl===0;
+const bot=pl=>!isHuman(pl)||!!G.auto;
+const T=ms=>G.auto?Math.round(ms*.25):ms;
 const name=pl=>G.mode==='cpu'?(pl?'Computer':'You'):(pl?'Red':'White');
 const verb=pl=>name(pl)==='You'?'':'s';
 const view=()=>G.mode==='2p'&&G.phase!=='opening'&&G.phase!=='over'?G.turn:0;
@@ -457,19 +460,19 @@ function rollOpening(){
  startMove();
 }
 function roll(){
- const a=die(),b=die();rolled=true;if(isHuman(G.turn))buzz('roll');G.dice=[a,b];G.rem=a===b?[a,a,a,a]:[a,b];G.phase='move';G.open=null;
+ const a=die(),b=die();rolled=true;if(!bot(G.turn))buzz('roll');G.dice=[a,b];G.rem=a===b?[a,a,a,a]:[a,b];G.phase='move';G.open=null;
  G.msg=isHuman(G.turn)?(G.mode==='cpu'?`You rolled ${a}-${b}.`:`${name(G.turn)} rolled ${a}-${b}.`):`Computer rolled ${a}-${b}.`;
  startMove();
 }
 function startMove(){
  G.hist=[];G.played=[];G.start=clone(G.s);G.sel=null;G.hint=null;ana=null;
  const pl=G.turn,f=firsts();
- if(isHuman(pl)){
+ if(!bot(pl)){
   if(!f.length)G.msg+=' No legal moves.';
   G.tip=G.coach?tipFor(G.s,pl,G.rem,f):'';
   if(G.coach&&f.length)later(()=>{ana=analyze(G.start,pl,fullDice())},80);
   render();save();
- }else{render();save();later(aiMove,550)}
+ }else{render();save();later(aiMove,T(550))}
 }
 function tipFor(s,pl,rem,f){
  const c=s.c[pl],o=s.c[1-pl],pm=pips(c),po=pips(o);
@@ -536,28 +539,30 @@ function finishTurn(){
   if(pl===1)G.msg=(played?`Computer played ${played}.`:'Computer couldn\'t move.')+' Your roll.';
   else G.msg='Computer is rolling…';
  }else G.msg=(played?`${name(pl)} played ${played}. `:'')+`${name(G.turn)} to roll.`;
- if(isHuman(G.turn))G.tip=G.coach?'Tap Roll, or tap the empty dice area on the board.':'';
+ if(G.auto)G.msg='Auto-playing the race…';
+ else if(isHuman(G.turn))G.tip=G.coach?'Tap Roll, or tap the empty dice area on the board.':'';
  render();save();
- if(!isHuman(G.turn))later(roll,650);
+ if(bot(G.turn))later(roll,T(650));
 }
 function aiMove(){
  const pl=G.turn;
- if(!firsts().length){G.msg+=' Computer can\'t move.';render();later(finishTurn,1200);return}
- G.msg='Computer is thinking…';render();
+ if(!firsts().length){G.msg+=G.auto?` ${name(pl)} can't move.`:' Computer can\'t move.';render();later(finishTurn,T(1200));return}
+ G.msg=G.auto?'Auto-playing the race…':'Computer is thinking…';render();
  later(()=>{
-  const moves=aiChoose(G.s,pl,G.rem,G.level);let i=0;
+  const moves=aiChoose(G.s,pl,G.rem,isHuman(pl)?2:G.level);let i=0;
   const step=()=>{
    const m=moves[i++],old=G.s;
    G.s=apply(G.s,pl,m.from,m.die).s;G.rem.splice(G.rem.indexOf(m.die),1);G.played.push(m);
    animate(old,G.s,pl,m.from,m.to,m.hit,true);
-   G.msg='Computer is moving…';render();save();
+   if(!G.auto)G.msg='Computer is moving…';render();save();
    if(G.s.c[pl][0]===15){later(()=>endGame(pl),500);return}
-   if(i<moves.length)later(step,480);else later(finishTurn,650);
+   if(i<moves.length)later(step,T(480));else later(finishTurn,T(650));
   };
   step();
  },40);
 }
 function endGame(w){
+ G.auto=false;
  const lo=G.s.c[1-w];let pts=1,kind='a single game';
  if(lo[0]===0){pts=2;kind='a gammon';let bg=lo[25]>0;for(let r=19;r<=24;r++)if(lo[r])bg=true;if(bg){pts=3;kind='a backgammon'}}
  G.score[w]+=pts;G.phase='over';G.sel=null;G.hint=null;G.last=null;G.rem=[];
@@ -567,11 +572,12 @@ function endGame(w){
  render();save();
 }
 function showHint(){
- if(G.phase!=='move'||!isHuman(G.turn)||!firsts().length)return;
+ if(G.auto||G.phase!=='move'||!isHuman(G.turn)||!firsts().length)return;
  const pl=G.turn,moves=aiChoose(G.s,pl,G.rem,3);
  G.hint=moves;render();
 }
 function main(){
+ if(G.auto)return;
  if(G.phase==='opening')rollOpening();
  else if(G.phase==='roll'&&isHuman(G.turn))roll();
  else if(G.phase==='move'&&isHuman(G.turn))done();
@@ -602,7 +608,7 @@ function spot(s,o,r){
  if(r===0)return{x:TX+TW/2,y:o===0?BOT-11-k*15.5:TOP+11+k*15.5};
  const g=geom(absOf(o,r));return{x:g.x+PW/2,y:stackY(g.top,k,n)};
 }
-const durOf=(a,b)=>Math.min(480,220+Math.hypot(b.x-a.x,b.y-a.y)*.4);
+const durOf=(a,b)=>Math.min(480,220+Math.hypot(b.x-a.x,b.y-a.y)*.4)*(G&&G.auto?.5:1);
 function fly(o,a,b,k,delay,onEnd){
  hidden.set(k,(hidden.get(k)||0)+1);
  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -636,7 +642,7 @@ function buzz(kind){
 }
 const cnt=(pl,p)=>pl===0?G.s.c[0][p]:G.s.c[1][25-p];
 function render(){
- const pl=G.turn,v=view(),human=isHuman(pl),moving=G.phase==='move'&&human;
+ const pl=G.turn,v=view(),human=isHuman(pl)&&!G.auto,moving=G.phase==='move'&&human;
  const f=moving?firsts():[];
  if(moving&&G.sel==null){const fr=[...new Set(f.map(m=>m.from))];if(fr.length===1&&fr[0]===25)G.sel=25}
  const ds=moving?dests():new Map();
@@ -717,6 +723,8 @@ function render(){
  mb.textContent=label;mb.disabled=dis;
  $('undoBtn').disabled=!(moving&&G.hist.length);
  $('hintBtn').hidden=!G.coach;$('hintBtn').disabled=!(moving&&f.length);
+ const ab=$('autoBtn');ab.hidden=!(G.auto||((G.phase==='roll'||G.phase==='move')&&!isContact(G.s)));
+ ab.textContent=G.auto?'Stop auto-play':'Auto-finish race';
  $('controls').style.gridTemplateColumns=G.coach?'1fr 1.5fr 1fr':'1fr 2fr';
  $('coach').hidden=!G.coach;
  $('fbBox').hidden=!G.fb;
@@ -736,6 +744,7 @@ function render(){
 $('board').addEventListener('click',e=>{
  const t=e.target.closest('[data-t]');if(!t)return;
  const val=t.dataset.t;
+ if(G.auto)return;
  if(G.phase==='opening'||(G.phase==='roll'&&isHuman(G.turn))){main();return}
  if(val==='dice')return;
  if(G.phase!=='move'||!isHuman(G.turn))return;
@@ -746,6 +755,16 @@ $('board').addEventListener('click',e=>{
  render();
 });
 $('mainBtn').onclick=main;
+$('autoBtn').onclick=()=>{
+ if(G.auto){G.auto=false;clearTimers();
+  if(isHuman(G.turn)){G.msg=G.phase==='roll'?`${name(G.turn)} to roll.`:'Your move.';}
+  resume();render();save();return}
+ if(isContact(G.s)||G.phase==='over'||G.phase==='opening')return;
+ G.auto=true;G.sel=null;G.hint=null;G.tip=G.coach?'No contact is left, so there are no real decisions: each side just bears in and off as efficiently as possible. Watch the pip counts to see who\'s ahead.':'';
+ buzz('tap');
+ if(isHuman(G.turn)){G.msg='Auto-playing the race…';if(G.phase==='roll')later(roll,200);else later(aiMove,200)}
+ render();save();
+};
 $('undoBtn').onclick=undo;
 $('hintBtn').onclick=showHint;
 const sheet=(id,open)=>$(id).classList.toggle('open',open);
@@ -771,9 +790,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){sheet('menu',false)
 /* ---------- boot ---------- */
 function resume(){
  if(G.phase==='move'&&!G.start)G.start=clone(G.s);
- if(!isHuman(G.turn)){
-  if(G.phase==='roll')later(roll,650);
-  else if(G.phase==='move')later(aiMove,500);
+ if(bot(G.turn)){
+  if(G.phase==='roll')later(roll,T(650));
+  else if(G.phase==='move')later(aiMove,T(500));
  }
 }
 function start(data){
